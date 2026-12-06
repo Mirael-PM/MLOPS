@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+secretkeys.py
+data/
+.venv/
+venv/
+.idea/
+.ipynb_checkpoints/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+artifacts/
+model.pkl
+.DS_Store

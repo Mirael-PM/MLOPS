@@ -6,5 +6,5 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY src/ ./src/
+COPY src/data.py src/pipeline.py src/train.py ./src/
 CMD ["python", "-m", "src.train"]

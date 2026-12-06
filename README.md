@@ -35,6 +35,14 @@ cp .env.example .env
 
 Для проверки резервного чтения ноутбук сохраняет тот же CSV в `data/train.csv`, если копии ещё нет. Затем вызов `read_data` с ключом, оканчивающимся на `.missing`, выводит сообщение о переходе на локальный файл и проверяет, что обе таблицы совпадают. Папка `data/` исключена из Git.
 
+## Структура проекта
+
+- `01_read_data.ipynb` проверяет чтение из S3 и переход на локальный CSV.
+- `01_training.ipynb` обучает линейную регрессию и считает MAE и RMSE на тесте.
+- `02_pipeline.ipynb` объединяет предобработку и регрессию, сохраняет `artifacts/model.pkl` и сравнивает предсказания после загрузки.
+- `src/` содержит чтение данных, сборку Pipeline, запуск обучения и FastAPI.
+- `Dockerfile.train`, `Dockerfile.api` и `compose.yaml` задают сборку и запуск контейнеров.
+
 ## Обучение в Docker
 
 После настройки `.env` запустите сервис `train` из корня проекта.
@@ -44,3 +52,34 @@ docker compose run --rm --build train
 ```
 
 Контейнер читает данные из S3, обучает Pipeline по тому же разбиению 80/20, выводит MAE и RMSE и завершает работу. Модель сохраняется в `model-artifacts` по пути `/artifacts/model.pkl` и остаётся доступной после удаления контейнера.
+
+## Запуск обучения и API
+
+Соберите и запустите оба сервиса из корня проекта.
+
+```bash
+docker compose up --build
+```
+
+После успешного завершения `train` сервис `api` загрузит Pipeline из общего тома. Документация API открывается по адресу `http://localhost:8000/docs`.
+
+Пример запроса к `POST /predict`.
+
+```bash
+curl --fail-with-body http://localhost:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "latitude": 51.51,
+    "longitude": -0.13,
+    "accommodates": 2,
+    "bathrooms": 1,
+    "bedrooms": 1,
+    "beds": 1,
+    "minimum_nights": 2,
+    "neighbourhood_cleansed": "Westminster",
+    "property_type": "Entire rental unit",
+    "room_type": "Entire home/apt"
+  }'
+```
+
+Ответ содержит число в поле `prediction`. Признаки `latitude`, `longitude` и `accommodates` обязательны. Для остальных полей можно передать `null` или опустить их, и Pipeline заполнит пропуски.

@@ -23,3 +23,8 @@ test = [
     "pytest",
     "httpx",
 ]
+
+dashboard = [
+    "altair",
+    "streamlit",
+]

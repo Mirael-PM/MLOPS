@@ -7,8 +7,31 @@ services:
       - .env
     environment:
       MODEL_PATH: /artifacts/model.pkl
+      S3_ENDPOINT_URL: http://rustfs:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: mlops-hw1
+      S3_KEY: train.csv
+      KEY_ID: ${RUSTFS_ACCESS_KEY}
+      ACCESS_KEY: ${RUSTFS_SECRET_KEY}
     volumes:
       - model-artifacts:/artifacts
+
+  ml_flow_postgress-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mlflow}
+      POSTGRES_USER: ${POSTGRES_USER:-mlflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./src/db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   api:
     build:
@@ -21,10 +44,22 @@ services:
     volumes:
       - model-artifacts:/artifacts:ro
     ports:
-      - '127.0.0.1:8000:8000'
+      - '127.0.0.1:5440:8000'
     depends_on:
       train:
         condition: service_completed_successfully
 
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: rustfs-s3
+    ports:
+      - "127.0.0.1:9010:9000"
+      - "127.0.0.1:9011:9001"
+    volumes:
+      - ./data/rustfs:/data
+    environment:
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY}
+    restart: unless-stopped
 volumes:
   model-artifacts:

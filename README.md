@@ -11,22 +11,54 @@ git clone https://github.com/Mirael-PM/MLOPS.git
 cd MLOPS
 ```
 
-Если используете наше окружение Conda, активируйте его.
-
-```bash
-conda activate mlops
-```
-
 Установите зависимости в окружение, которое используете для ноутбука.
 
+# Контроль зависимостей
+requirements - Использовался для первой иттерации и ДЗ 1. В ДЗ 2 подход изменен на pyproject.toml
+
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install --group train --group mlflow
+```
+
+Для старата работы можно использовать
+```dotenv
+POSTGRES_DB=mlflow
+POSTGRES_USER=mlflow
+POSTGRES_PASSWORD=your_local_password
 ```
 
 Если `.env` ещё нет, создайте его из шаблона.
 
-```bash
-cp .env.example .env
+Для запуска проекта используйте Makefile
+Первый старт
+```
+make env
+```
+
+## Собрать общий билд с нуля
+```
+conda activate mlops
+make freshbuild
+```
+
+#### Работа с отдельными частями
+Работа с HW1
+Собрать сборку
+```
+make build-hw1
+```
+Запустить сборку
+```
+make run-hw1
+```
+Работа с mlflow
+Собрать сборку
+```
+make install-mlflow
+```
+Собрать базу данных
+```
+make run-mlflow-db
 ```
 
 Укажите выданные `ACCESS_KEY` и `KEY_ID` в локальном `.env`.

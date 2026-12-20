@@ -1,7 +1,6 @@
 FROM train_image
 
-COPY requirements-api.txt ./
-RUN python -m pip install --no-cache-dir -r requirements-api.txt
+RUN python -m pip install --no-cache-dir --group api
 
 COPY src/api.py ./src/
 CMD ["python", "-m", "uvicorn", "src.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

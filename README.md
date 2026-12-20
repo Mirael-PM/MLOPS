@@ -11,22 +11,54 @@ git clone https://github.com/Mirael-PM/MLOPS.git
 cd MLOPS
 ```
 
-Если используете наше окружение Conda, активируйте его.
-
-```bash
-conda activate mlops
-```
-
 Установите зависимости в окружение, которое используете для ноутбука.
 
+# Контроль зависимостей
+requirements - Использовался для первой иттерации и ДЗ 1. В ДЗ 2 подход изменен на pyproject.toml
+
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install --group train --group mlflow
+```
+
+Для старата работы можно использовать
+```dotenv
+POSTGRES_DB=mlflow
+POSTGRES_USER=mlflow
+POSTGRES_PASSWORD=your_local_password
 ```
 
 Если `.env` ещё нет, создайте его из шаблона.
 
-```bash
-cp .env.example .env
+Для запуска проекта используйте Makefile
+Первый старт
+```
+make env
+```
+
+## Собрать общий билд с нуля
+```
+conda activate mlops
+make freshbuild
+```
+
+#### Работа с отдельными частями
+Работа с HW1
+Собрать сборку
+```
+make build-hw1
+```
+Запустить сборку
+```
+make run-hw1
+```
+Работа с mlflow
+Собрать сборку
+```
+make install-mlflow
+```
+Собрать базу данных
+```
+make run-mlflow-db
 ```
 
 Укажите выданные `ACCESS_KEY` и `KEY_ID` в локальном `.env`.
@@ -83,3 +115,36 @@ curl --fail-with-body http://localhost:8000/predict \
 ```
 
 Ответ содержит число в поле `prediction`. Признаки `latitude`, `longitude` и `accommodates` обязательны. Для остальных полей можно передать `null` или опустить их, и Pipeline заполнит пропуски.
+
+## Сравнение прогнозов в Streamlit
+
+Из корня репозитория установите зависимости в окружение Python, которое используете для ноутбука и Streamlit. Подготовьте `.env` и каталог для выгрузок.
+
+```bash
+python -m pip install --group train --group mlflow --group dashboard
+make env
+mkdir -p data
+```
+
+Укажите в локальном `.env` параметры подключения к PostgreSQL и ключи для источника S3. В `.env.example` указан учебный бакет Yandex Cloud. Запустите PostgreSQL для MLflow.
+
+```bash
+make run-mlflow-db
+```
+
+Откройте [`03_mlflow.ipynb`](03_mlflow.ipynb) с рабочей директорией в корне репозитория и выполните ячейки сверху вниз. Ноутбук обучит две модели Ridge на одном разбиении, запишет результаты в эксперимент `airbnb-price` и сохранит прогнозы на тестовой выборке в два файла.
+
+| Файл | Модель | Поле загрузки в Streamlit |
+| --- | --- | --- |
+| `data/baseline_predictions.csv` | Ridge, `alpha=0.1` | Бейзлайн |
+| `data/new_preditcions.csv` | Ridge, `alpha=10.0` | Ваша выборка |
+
+В обоих файлах колонка `predictions`. Для загрузки своих CSV также поддерживается имя `prediction`. Файлы в `data/` хранятся локально.
+
+Запустите приложение из того же каталога.
+
+```bash
+python -m streamlit run src/streamlit_app.py
+```
+
+Откройте `http://localhost:8501` и загрузите оба CSV. Приложение покажет число объектов, среднее, медиану, минимум и максимум, а также сравнит распределения на гистограмме и диаграмме размаха. Ниже отображаются MAE и RMSE запусков из MLflow.

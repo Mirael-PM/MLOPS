@@ -1,6 +1,5 @@
 **
-!requirements.txt
-!requirements-api.txt
+!pyproject.toml
 !src/
 !src/*.py
 **/secretkeys.py
